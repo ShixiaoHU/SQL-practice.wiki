@@ -34,6 +34,7 @@ create table Course(CId varchar(10),Cname nvarchar(10),TId varchar(10));
 insert into Course values('01' , '语文' , '02');
 insert into Course values('02' , '数学' , '01');
 insert into Course values('03' , '英语' , '03');
+insert into Course values('04' , '物理' , '03');
 ```
 教师表 Teacher
 ```
@@ -66,4 +67,8 @@ insert into SC values('06' , '01' , 31);
 insert into SC values('06' , '03' , 34);
 insert into SC values('07' , '02' , 89);
 insert into SC values('07' , '03' , 98);
+insert into SC values('09' , '01' , 80);
+insert into SC values('09' , '02' , 90);
+insert into SC values('09' , '03' , 99);
+insert into SC values('08' , '04' , 99);
 ```
