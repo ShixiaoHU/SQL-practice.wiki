@@ -124,9 +124,37 @@ ORDER by sc.CId,sc.score desc;
 ### 21. 查询学生的总成绩，并进行排名，总分重复时保留名次空缺
 ```
 解法1:
-SELECT sc.sid, sum(sc.score), row_number() over () as 'rank'
+SELECT sc.sid, sum(sc.score), row_number() over (order by sum(sc.score) DESC) as 'rank'
 FROM SC sc
 GROUP BY sc.sid;
 解法2:
-
+select t1.*,@currank:= @currank+1 as 'rank'
+from (select sc.SId, sum(score)
+from SC sc
+GROUP BY sc.SId 
+ORDER BY sum(score) desc) as t1,(select @currank:=0) as t;
 ```
+### 22. 查询学生的总成绩，并进行排名，总分重复时不保留名次空缺
+```
+解法1:
+SELECT sc.sid, sum(sc.score), dense_rank() over (order by sum(sc.score) DESC) as 'dense_rank'
+FROM SC sc
+GROUP BY sc.sid;
+解法2:
+SELECT t1.*, case when @postsumscore = t1.totalscore then @currank when @postsumscore:=t1.totalscore then @currank:= @currank +1 end as 'dense_rank' FROM
+(SELECT SC.SId, SUM(SC.score) as totalscore FROM SC
+GROUP BY SC.SId
+ORDER BY SUM(SC.score)
+DESC) as t1, (select @currank:=0, @postsumscore:=0) as t;
+```
+### 23. 统计各科成绩各分数段人数：课程编号，课程名称，[100-85]，[85-70]，[70-60]，[60-0] 及所占百分比
+```
+SELECT sc.cid, c.cname, sum(case when sc.score>=85 and sc.score<=100 then 1 else 0 end)/count(sc.sid) as '[100-85]',
+sum(case when sc.score<85 and sc.score>=70 then 1 else 0 end)/count(sc.sid) as '[85-70]',
+sum(case when sc.score<70 and sc.score>=60 then 1 else 0 end)/count(sc.sid) as '[60-70]',
+sum(case when sc.score<60 then 1 else 0 end)/count(sc.sid) as '[0-60]'
+FROM SC sc, Course c
+WHERE sc.cid = c.cid
+GROUP BY sc.cid, c.cname;
+```
+### 24. 查询各科成绩前三名的记录
