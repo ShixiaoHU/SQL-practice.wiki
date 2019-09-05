@@ -64,4 +64,69 @@ SELECT t1.t2_sid 'sid' FROM (SELECT t1.sid 't1_sid',t2.sid 't2_sid',t2.score FRO
 ```
 SELECT st.* FROM Student st WHERE st.sid not in (SELECT sc.Sid from SC sc where sc.cid in (SELECT c.cid from Course c, Teacher t WHERE t.tid=c.tid and t.tname like '王五') group by sc.sid);
 ```
-### 15. 查询两门及其以上不及格课程的同学的学号，姓名及其平均成绩
+### 15. 查询两门及其以上不及格课程的同学的学号，姓名及其平均成绩 (应该还有更方便的方法)
+```
+SELECT st.sid, st.sname, avg(sc.score) 
+FROM Student st, SC sc 
+WHERE st.sid IN (SELECT sc.sid as sid FROM SC sc WHERE sc.score<60 GROUP BY sid HAVING count(sid)>=2) 
+and st.sid= sc.sid
+group by st.sid, st.sname;
+```
+### 16. 检索" 01 "课程分数小于 60，按分数降序排列的学生信息
+```
+SELECT st.*, sc.score
+FROM Student st, SC sc
+WHERE sc.sid = st.sid
+AND sc.cid='01'
+AND sc.score<60
+ORDER BY sc.score;
+```
+### 17. 按平均成绩从高到低显示所有学生的所有课程的成绩以及平均成绩
+```
+SELECT sc.sid, sc.score, sc.cid, avg(sc.score) over (Partition by sc.sid) as avg_score
+FROM SC sc
+ORDER BY avg_score DESC;
+```
+### 18. 查询各科成绩最高分、最低分和平均分：
+
+以如下形式显示：课程 ID，课程 name，最高分，最低分，平均分，及格率
+
+及格为>=60
+
+要求输出课程号和选修人数，查询结果按人数降序排列，若人数相同，按课程号升序排列
+```
+SELECT sc.cid, c.cname, max(sc.score), min(sc.score), avg(sc.score), count(sc.sid) as total_student, sum(case when sc.score >= 60 then 1 else 0 end)/count(sc.sid) as pass_stu
+FROM SC sc, Course c
+WHERE sc.cid = c.cid
+GROUP BY sc.cid, c.cname
+ORDER BY count(sc.sid) DESC, sc.cid ASC;
+```
+### 19. 按各科成绩进行排序，并显示排名， Score 重复时保留名次空缺
+```
+解法1:
+SELECT sc.cid, sc.sid, sc.score, row_number() over (partition by sc.cid order by sc.score DESC) 
+FROM SC sc;
+解法2:
+SELECT sc.SId,sc.CId ,case when @pre_parent_code=sc.CId then @curRank:=@curRank+1 when @pre_parent_code:=sc.CId then  @curRank:=1  end as 'rank', sc.score
+from (select @curRank:=0,@pre_parent_code:='') as t ,SC sc
+ORDER by sc.CId,sc.score desc;
+```
+### 20. 按各科成绩进行排序，并显示排名， Score 重复时合并名次
+```
+解法1:
+SELECT sc.cid, sc.sid, sc.score, dense_rank() over (partition by sc.cid order by sc.score DESC) 
+FROM SC sc;
+解法2:
+SELECT sc.SId,sc.CId ,case when @pre_parent_code=sc.CId then @curRank:=@curRank+1 when @pre_parent_code:=sc.CId then @curRank:=1  end as 'rank', sc.score
+from (select @curRank:=0,@pre_parent_code:='') as t ,SC sc
+ORDER by sc.CId,sc.score desc;
+```
+### 21. 查询学生的总成绩，并进行排名，总分重复时保留名次空缺
+```
+解法1:
+SELECT sc.sid, sum(sc.score), row_number() over () as 'rank'
+FROM SC sc
+GROUP BY sc.sid;
+解法2:
+
+```
