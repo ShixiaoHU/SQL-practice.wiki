@@ -322,7 +322,6 @@ FROM
 FROM SC sc) t
 Group By t.cid, t.sid, t.score
 having t.rownumber<3;
-
 ### 43. 统计每门课程的学生选修人数（超过 5 人的课程才统计）
 ```
 SELECT sc.cid, count(sc.sid)
