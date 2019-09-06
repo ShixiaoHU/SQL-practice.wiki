@@ -158,3 +158,222 @@ WHERE sc.cid = c.cid
 GROUP BY sc.cid, c.cname;
 ```
 ### 24. 查询各科成绩前三名的记录
+```
+解法1:
+SELECT t.cid, t.sid, t.score, t.rownumber
+FROM
+(SELECT sc.cid, sc.sid, sc.score,row_number() over (partition by sc.cid order by sc.score DESC) as rownumber
+FROM SC sc) t
+Group By t.cid, t.sid, t.score
+having t.rownumber<4;
+解法2: 每一次循环看是否有超过3个大于sc.score，没有的话就取出，说明是前三大，有超过3个就扔掉。
+SELECT *
+FROM SC sc
+WHERE (SELECT COUNT(*) FROM SC AS a WHERE
+sc.CId = a.CId AND sc.score < a.score) < 3
+ORDER BY CId ASC , sc.score DESC;
+```
+### 25. 查询每门课程被选修的学生数
+```
+SELECT sc.cid, count(sc.sid)
+FROM SC sc
+GROUP BY sc.cid;
+```
+### 26. 查询出只选修两门课程的学生学号和姓名
+```
+SELECT sc.sid, st.sname, count(sc.cid)
+FROM SC sc, Student st
+WHERE sc.sid = st.sid
+GROUP BY sc.sid, st.sname
+Having count(sc.cid) = 2
+```
+### 27. 查询男生、女生人数
+```
+SELECT st.ssex, count(st.sid)
+FROM Student st
+GROUP BY st.ssex
+```
+### 28. 查询名字中含有「风」字的学生信息
+```
+SELECT st.*
+FROM Student st
+WHERE st.sname LIKE '%风%';
+```
+### 29. 查询同名同性学生名单
+```
+SELECT a.*
+FROM Student a, Student b
+WHERE a.sname = b.sname
+and a.ssex = b.ssex
+and a.sid <> b.sid;
+```
+### 30. 查询 1990 年出生的学生名单
+```
+SELECT st.*
+FROM Student st
+WHERE year(st.sage) = '1990';
+```
+### 31. 查询每门课程的平均成绩，结果按平均成绩降序排列，平均成绩相同时，按课程编号升序排列
+```
+SELECT sc.cid, AVG(sc.score)
+FROM SC sc
+GROUP BY sc.cid
+ORDER BY AVG(sc.score) DESC, sc.cid ASC
+```
+### 32. 查询平均成绩大于等于 85 的所有学生的学号、姓名和平均成绩
+```
+SELECT sc.sid, st.sname, AVG(sc.score)
+FROM SC sc, Student st
+WHERE sc.sid = st.sid
+GROUP BY sc.sid, st.sname
+HAVING AVG(sc.score)>=85
+```
+### 33. 查询课程名称为「数学」，且分数低于 60 的学生姓名和分数
+```
+SELECT st.sname, sc.score
+FROM SC sc, Student st, Course c
+WHERE c.cname = '数学'
+AND sc.score < 60
+AND c.cid = sc.cid
+AND sc.sid = st.sid;
+```
+### 34. 查询所有学生的课程及分数情况（存在学生没成绩，没选课的情况）
+```
+SELECT st.*, sc.cid, sc.score
+FROM Student st
+LEFT JOIN SC sc
+ON sc.sid = st.sid
+```
+### 35. 查询任何一门课程成绩在 70 分以上的学生姓名、课程名称和分数
+```
+SELECT st.sname, c.cname, sc.score
+FROM Student st,
+SC sc, Course c
+WHERE st.sid = sc.sid
+AND sc.cid = c.cid
+AND sc.score > 70
+```
+### 36. 查询存在不及格的课程
+```
+SELECT sc.cid, count(sc.sid)
+FROM SC sc
+WHERE sc.score<60
+GROUP BY sc.cid;
+```
+### 37. 查询课程编号为 01 且课程成绩在 80 分以上的学生的学号和姓名
+```
+SELECT st.sid, st.sname, sc.score
+FROM SC sc, Student st
+WHERE sc.cid='01'
+AND sc.sid = st.sid
+AND sc.score >= 80;
+```
+### 38. 求每门课程的学生人数(同题25)
+### 39. 成绩不重复，查询选修「王五」老师所授课程的学生中，成绩最高的学生信息及其成绩
+```
+SELECT st.sid, st.sname, sc.score
+FROM Student st, SC sc, Course c, Teacher t
+WHERE st.sid = sc.sid
+AND sc.cid = c.cid
+AND c.tid = t.tid
+AND t.tname = '王五'
+ORDER BY sc.score DESC
+```
+### 40. 成绩有重复的情况下，查询选修「张三」老师所授课程的学生中，成绩最高的学生信息及其成绩
+```
+解法1:
+select student.*,t1.score
+from Student student INNER JOIN (select sc.SId,sc.score, case when @fontage=sc.score then @rank when @fontage:=sc.score then @rank:=@rank+1 end  as 'rank'
+from Course course,Teacher teacher,SC sc,(select @fontage:=null,@rank:=0) as t
+where course.CId=sc.CId
+and course.TId=teacher.TId
+and teacher.Tname='张三'
+ORDER BY sc.score DESC) as t1 on student.SId=t1.SId
+where t1.rank=1
+解法2:
+SELECT t.sid, t.sname, t.score, t.rn 
+FROM (
+SELECT st.sid as sid, st.sname as sname, sc.score as score, rank () over (order by sc.score DESC) as rn
+FROM Student st, SC sc, Course c, Teacher t
+WHERE st.sid = sc.sid
+AND sc.cid = c.cid
+AND c.tid = t.tid
+AND t.tname = '张三') t
+GROUP BY t.sid, t.sname, t.score
+Having t.rn < 2;
+```
+### 41. 查询不同课程成绩相同的学生的学生编号、课程编号、学生成绩
+```
+SELECT st.sid, a.cid, a.score, b.cid, b.score
+FROM Student st, SC a, SC b
+WHERE st.sid = a.sid
+AND st.sid = b.sid
+AND a.score = b.score
+AND a.cid <> b.cid;
+```
+### 42. 查询每门功成绩最好的前两名
+```
+解法1:
+select * from SC t1 where (select count(*) from SC t2 where t1.cid=t2.cid and t1.score<t2.score order by t1.CId, t1.score) < 2;
+解法2:
+SELECT t.cid, t.sid, t.score, t.rownumber
+FROM
+(SELECT sc.cid, sc.sid, sc.score,row_number() over (partition by sc.cid order by sc.score DESC) as rownumber
+FROM SC sc) t
+Group By t.cid, t.sid, t.score
+having t.rownumber<3;
+
+### 43. 统计每门课程的学生选修人数（超过 5 人的课程才统计）
+```
+SELECT sc.cid, count(sc.sid)
+FROM SC sc
+GROUP BY sc.cid
+Having count(sc.sid) > 5;
+```
+### 44. 检索至少选修两门课程的学生学号
+```
+SELECT sc.sid, count(sc.cid)
+FROM SC sc
+GROUP BY sc.sid
+Having count(sc.cid) > 1;
+```
+### 45. 查询选修了全部课程的学生信息
+```
+SELECT st.sid, count(sc.cid)
+FROM Student st, SC sc
+where st.sid = sc.sid
+group by st.sid
+having count(sc.cid) = (SELECT count(c.cid)
+FROM Course c)
+```
+### 46. 查询各学生的年龄，只按年份来算
+```
+select student.SId as 学生编号,student.Sname  as  学生姓名,
+TIMESTAMPDIFF(YEAR,student.Sage,CURDATE()) as 学生年龄
+from Student student
+```
+### 47. 按照出生日期来算，当前月日 < 出生年月的月日则，年龄减一 (同46题)
+### 48. 查询本周过生日的学生
+```
+select * from Student student 
+where YEARWEEK(student.Sage)=YEARWEEK(CURDATE())
+```
+### 49. 查询下周过生日的学生
+```
+select *
+from Student student 
+where YEARWEEK(student.Sage)=CONCAT(YEAR(CURDATE()),week(CURDATE())+1)
+```
+### 50. 查询本月过生日的学生
+```
+select *
+from Student student 
+where EXTRACT(YEAR_MONTH FROM student.Sage)=EXTRACT(YEAR_MONTH FROM CURDATE())
+
+```
+### 51. 查询下月过生日的学生
+```
+select *
+from Student student 
+where EXTRACT(YEAR_MONTH FROM student.Sage)=EXTRACT(YEAR_MONTH FROM DATE_ADD(CURDATE(),INTERVAL 1 MONTH))
+```
